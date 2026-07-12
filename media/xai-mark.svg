@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <!-- Simple X for tab / chrome (no tile) -->
+  <path
+    fill="currentColor"
+    d="M5.1 3.5h3.5L12 8.4l3.4-4.9H19l-5.4 7.5L19.2 20.5h-3.6L12 14.6l-3.6 5.9H4.8l5.6-8.2L5.1 3.5zm2.7 1.6 7.5 11.3h1.4L9.2 5.1H7.8z"
+  />
+</svg>

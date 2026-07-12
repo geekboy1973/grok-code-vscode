@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none">
+  <!-- Simple monochrome X for editor toolbar / activity bar (currentColor) -->
+  <path
+    fill="currentColor"
+    d="M3.2 2.1h2.35L8 6.05 10.45 2.1H12.8L9.05 7.35 13 13.9h-2.4L8 9.55 5.4 13.9H3L6.95 7.35 3.2 2.1zm1.85 1.05 5.9 9.6h.95L6 3.15h-.95z"
+  />
+</svg>

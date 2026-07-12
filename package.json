@@ -1,0 +1,461 @@
+{
+  "name": "grok-code",
+  "displayName": "Grok Code",
+  "description": "Claude Code–style IDE for xAI Grok Build. Unofficial. Will prompt to install the Grok CLI on first run if missing.",
+  "version": "0.2.53",
+  "publisher": "geekboy",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.98.0"
+  },
+  "categories": [
+    "AI",
+    "Chat",
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "grok",
+    "grok build",
+    "xai",
+    "ai",
+    "agent",
+    "coding assistant"
+  ],
+  "activationEvents": [
+    "onWebviewPanel:grokCode.session",
+    "onView:grokCode.sessions",
+    "onStartupFinished",
+    "*"
+  ],
+  "main": "./dist/extension.js",
+  "icon": "media/icon.png",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "grok-code",
+          "title": "Grok Code",
+          "icon": "media/grok-mark.svg"
+        }
+      ]
+    },
+    "views": {
+      "grok-code": [
+        {
+          "type": "webview",
+          "id": "grokCode.sessions",
+          "name": "Sessions",
+          "contextualTitle": "Grok Code"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "grokCode.open",
+        "title": "New Session",
+        "category": "Grok Code",
+        "icon": {
+          "light": "media/icon-toolbar-light.png",
+          "dark": "media/icon-toolbar.png"
+        }
+      },
+      {
+        "command": "grokCode.showSessions",
+        "title": "Show Sessions Sidebar",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.focusComposer",
+        "title": "Focus Composer",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.newConversation",
+        "title": "New Session",
+        "category": "Grok Code",
+        "icon": "$(add)"
+      },
+      {
+        "command": "grokCode.openInNewTab",
+        "title": "New Session in Tab",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.renameSession",
+        "title": "Rename Session",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.resumeSession",
+        "title": "Resume Session…",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.insertMention",
+        "title": "Insert @-Mention",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.sendSelection",
+        "title": "Send Selection",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.sendFile",
+        "title": "Send File",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.showLogs",
+        "title": "Show Logs",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.previewDiffLayout",
+        "title": "Preview Diff Layout",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.pickModel",
+        "title": "Pick Model",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.pickMode",
+        "title": "Pick Permission Mode",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.pickEffort",
+        "title": "Pick Reasoning Effort",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.compact",
+        "title": "Compact Conversation",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.restart",
+        "title": "Restart Agent",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.installCli",
+        "title": "Install / Repair Grok CLI",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.openMicSettings",
+        "title": "Open Microphone Settings",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.micHelp",
+        "title": "How to Enable Voice Input",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.voiceHoldStart",
+        "title": "Voice: Start Hold-to-Talk",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.voiceHoldStop",
+        "title": "Voice: Stop Hold-to-Talk",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.voiceDiagnostics",
+        "title": "Voice: Last Capture Diagnostics",
+        "category": "Grok Code"
+      },
+      {
+        "command": "grokCode.configureWhisper",
+        "title": "Voice: Configure Whisper (recommended)",
+        "category": "Grok Code"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "grokCode.open",
+          "group": "navigation@99",
+          "when": "true"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "grokCode.sendSelection",
+          "group": "grokCode@1",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "grokCode.insertMention",
+          "group": "grokCode@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "grokCode.sendFile",
+          "group": "grokCode@1"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "grokCode.newConversation",
+          "when": "view == grokCode.sessions",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "grokCode.open",
+        "key": "ctrl+;",
+        "mac": "cmd+;"
+      },
+      {
+        "command": "grokCode.focusComposer",
+        "key": "ctrl+escape",
+        "mac": "cmd+escape"
+      },
+      {
+        "command": "grokCode.openInNewTab",
+        "key": "ctrl+shift+escape",
+        "mac": "cmd+shift+escape"
+      },
+      {
+        "command": "grokCode.insertMention",
+        "key": "alt+k",
+        "mac": "alt+k",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "grokCode.newConversation",
+        "key": "ctrl+n",
+        "mac": "cmd+n",
+        "when": "grokCode.focused && config.grokCode.enableNewConversationShortcut"
+      },
+      {
+        "command": "grokCode.voiceHoldStart",
+        "key": "ctrl+shift+space",
+        "mac": "ctrl+shift+space",
+        "when": "!grokCode.voiceHolding"
+      },
+      {
+        "command": "grokCode.voiceHoldStop",
+        "key": "ctrl+shift+space",
+        "mac": "ctrl+shift+space",
+        "when": "grokCode.voiceHolding"
+      }
+    ],
+    "configuration": {
+      "title": "Grok Code",
+      "properties": {
+        "grokCode.cliPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the grok binary. Empty = auto-discover (~/.grok/bin/grok then PATH)."
+        },
+        "grokCode.autoInstallCli": {
+          "type": "boolean",
+          "default": true,
+          "description": "When the Grok CLI is missing, prompt to install it (official xAI installer). Declining removes this extension."
+        },
+        "grokCode.voice.language": {
+          "type": "string",
+          "default": "",
+          "description": "Speech recognition language (BCP-47, e.g. en-US, en-GB). Empty = browser / OS default."
+        },
+        "grokCode.voice.engine": {
+          "type": "string",
+          "default": "whisper",
+          "enum": [
+            "whisper",
+            "auto"
+          ],
+          "enumDescriptions": [
+            "Whisper only (required for voice)",
+            "Same as whisper — voice is disabled until a Whisper key is configured"
+          ],
+          "description": "Voice uses Whisper only. Without an API key, the mic opens Settings and Space hold does nothing."
+        },
+        "grokCode.voice.holdToTalk": {
+          "type": "boolean",
+          "default": true,
+          "description": "Hold Space (empty prompt) or Ctrl+Space in the Grok composer to dictate. Release to stop (Whisper: stop & transcribe)."
+        },
+        "grokCode.voice.holdWarmupMs": {
+          "type": "number",
+          "default": 200,
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "Milliseconds to hold Space before recording starts (so a quick tap still types a space)."
+        },
+        "grokCode.voice.autoSend": {
+          "type": "boolean",
+          "default": false,
+          "description": "After a final voice phrase is recognized, automatically send the message (like walkie-talkie). Default: leave text in the composer for review."
+        },
+        "grokCode.voice.useHost": {
+          "type": "boolean",
+          "default": true,
+          "description": "Deprecated in favor of voice.engine. Kept for compatibility."
+        },
+        "grokCode.voice.whisper.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "API key for Whisper transcription (OpenAI, Groq, or compatible). Falls back to OPENAI_API_KEY or GROQ_API_KEY env vars. Prefer a secret env var over storing the key in settings."
+        },
+        "grokCode.voice.whisper.baseUrl": {
+          "type": "string",
+          "default": "https://api.openai.com/v1",
+          "description": "OpenAI-compatible base URL for Whisper (e.g. https://api.openai.com/v1 or https://api.groq.com/openai/v1)."
+        },
+        "grokCode.voice.whisper.model": {
+          "type": "string",
+          "default": "whisper-1",
+          "description": "Whisper model id (e.g. whisper-1, or whisper-large-v3 on Groq)."
+        },
+        "grokCode.voice.whisper.cliPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to a local Whisper binary (whisper.cpp whisper-cli or openai-whisper). Used instead of the API when set."
+        },
+        "grokCode.defaultModel": {
+          "type": "string",
+          "default": "",
+          "description": "Model ID for new sessions. Empty = CLI default."
+        },
+        "grokCode.defaultEffort": {
+          "type": "string",
+          "default": "",
+          "enum": [
+            "",
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "description": "Reasoning effort for new sessions."
+        },
+        "grokCode.initialPermissionMode": {
+          "type": "string",
+          "default": "manual",
+          "enum": [
+            "manual",
+            "plan",
+            "autoEdit",
+            "bypass"
+          ],
+          "enumDescriptions": [
+            "Ask before file edits and shell commands",
+            "Plan first; block writes until approved",
+            "Auto-accept file edits; still ask for shell",
+            "Auto-approve everything (yolo)"
+          ],
+          "description": "Default permission mode for new conversations."
+        },
+        "grokCode.closeSecondarySidebarOnOpen": {
+          "type": "boolean",
+          "default": true,
+          "description": "When opening Grok chat, close the right secondary sidebar (auxiliary bar) so sessions open as editor tabs only — not a right-side panel."
+        },
+        "grokCode.openOnStartup": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically open a Grok Code session tab when a workspace loads (last used session if available)."
+        },
+        "grokCode.diff.openNativeEditor": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also open VS Code's native diff editor for proposals. Default is Claude-style full-width inline expandable diffs inside the Grok chat panel only."
+        },
+        "grokCode.diff.fullWidth": {
+          "type": "boolean",
+          "default": true,
+          "description": "When opening a native Grok proposal diff editor, maximize the editor and reclaim horizontal space (sidebars)."
+        },
+        "grokCode.diff.hidePrimarySidebar": {
+          "type": "boolean",
+          "default": true,
+          "description": "With fullWidth: also close the primary (left) sidebar when a diff opens."
+        },
+        "grokCode.diff.hidePanel": {
+          "type": "boolean",
+          "default": false,
+          "description": "With fullWidth: also close the bottom panel (terminal, etc.) when a diff opens."
+        },
+        "grokCode.diff.viewColumn": {
+          "type": "string",
+          "default": "active",
+          "enum": [
+            "active",
+            "one",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "Open in the active editor group",
+            "Open in the first editor group (full primary column)",
+            "Open beside the active editor"
+          ],
+          "description": "Which editor column receives the Grok proposal diff."
+        },
+        "grokCode.diff.previewTab": {
+          "type": "boolean",
+          "default": false,
+          "description": "Open the diff as a preview tab (replaced by the next preview) instead of a pinned editor tab."
+        },
+        "grokCode.useCtrlEnterToSend": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, Enter inserts a newline and Ctrl/Cmd+Enter sends."
+        },
+        "grokCode.includeActiveFileByDefault": {
+          "type": "boolean",
+          "default": true,
+          "description": "Auto-include the active editor as context."
+        },
+        "grokCode.showThinking": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show full thinking traces instead of a compact Thinking… indicator."
+        },
+        "grokCode.respectGitIgnore": {
+          "type": "boolean",
+          "default": true,
+          "description": "Exclude .gitignore patterns from file @-mention search."
+        },
+        "grokCode.autosave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Auto-save dirty editors before the agent reads or writes files."
+        },
+        "grokCode.enableNewConversationShortcut": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable Ctrl/Cmd+N for new conversation when Grok Code is focused."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "test": "node test/run.mjs",
+    "package": "powershell -ExecutionPolicy Bypass -File scripts/package-vsix.ps1",
+    "lint": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.0",
+    "@types/vscode": "^1.98.0",
+    "@vscode/vsce": "^2.19.0",
+    "esbuild": "^0.21.5",
+    "typescript": "^5.4.5"
+  }
+}

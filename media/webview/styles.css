@@ -1,0 +1,1751 @@
+:root {
+  --gc-radius: 12px;
+  --gc-radius-sm: 6px;
+  --gc-pad: 12px;
+  --gc-gap: 8px;
+  --gc-composer-bg: var(--vscode-input-background);
+  --gc-border: var(--vscode-widget-border, var(--vscode-panel-border, rgba(127,127,127,.25)));
+  --gc-muted: var(--vscode-descriptionForeground);
+  --gc-accent: var(--vscode-focusBorder, var(--vscode-button-background));
+  --gc-user-bg: color-mix(in srgb, var(--vscode-button-background) 18%, transparent);
+  --gc-card: var(--vscode-editorWidget-background, var(--vscode-sideBar-background));
+  --gc-danger: var(--vscode-errorForeground, #f14c4c);
+  --gc-success: var(--vscode-testing-iconPassed, #3fb950);
+  --gc-warn: var(--vscode-editorWarning-foreground, #d29922);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--vscode-font-family);
+  font-size: 13px;
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+}
+
+body.layout-editor {
+  background: var(--vscode-editor-background);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Full width of the Grok editor tab — no 75%-style content clamp */
+.shell-editor {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+.brand-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.brand-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.brand-x {
+  font-size: 16px;
+  opacity: 0.9;
+}
+
+.header-minimal {
+  border-bottom: none;
+  opacity: 0.95;
+}
+
+.header-minimal .title {
+  cursor: pointer;
+}
+
+.header-minimal .title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.transcript-empty-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Higher specificity so later .composer-wrap { border-top } cannot win */
+.composer-wrap.composer-float {
+  /* Horizontal inset only — no extra plate / hairline behind the card */
+  /* Narrower than the full-width transcript/diff: ~1/3 on wide editor tabs */
+  padding: 8px 24px 24px;
+  max-width: 720px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+  border: none !important;
+  border-top: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/*
+ * Claude-style: the 1px blue border is the ONLY outer edge of the card.
+ * No box-shadow, no outline, no parent plate — those all paint past the ring.
+ */
+.composer-float .composer {
+  border: 1px solid var(--gc-accent) !important;
+  box-shadow: none !important;
+  outline: none !important;
+  filter: none !important;
+  overflow: hidden;
+  background: var(--gc-composer-bg);
+  background-clip: border-box;
+}
+
+.composer-float .composer:focus-within {
+  border-color: var(--gc-accent) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.composer-float .composer-stack {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  filter: none !important;
+  padding: 0;
+  margin: 0;
+}
+
+.empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  margin-bottom: 8px;
+  opacity: 0.95;
+  object-fit: contain;
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--gc-border);
+  flex-shrink: 0;
+  min-height: 40px;
+}
+
+.header .title {
+  flex: 1;
+  font-weight: 600;
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.95;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--gc-radius-sm);
+  background: transparent;
+  color: var(--vscode-foreground);
+  cursor: pointer;
+  opacity: 0.75;
+  font-size: 14px;
+  padding: 0;
+}
+
+.icon-btn:hover {
+  opacity: 1;
+  background: var(--vscode-toolbar-hoverBackground, rgba(127,127,127,.15));
+}
+
+.icon-btn:active {
+  background: var(--vscode-toolbar-activeBackground, rgba(127,127,127,.25));
+}
+
+/* Transcript */
+.transcript {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 12px 20px;
+  scroll-behavior: auto; /* smooth fights stick-to-bottom during streams */
+  position: relative;
+  /* layout+paint only — size containment breaks scrollHeight / stick-to-bottom */
+  contain: layout paint;
+}
+
+.transcript:empty::after {
+  content: none;
+}
+
+/* One user prompt + following agent output — sticky needs a tall parent */
+.turn {
+  position: relative;
+  /* ensure room so sticky can pin while body scrolls under it */
+  margin-bottom: 4px;
+}
+
+.turn-body {
+  min-height: 0;
+}
+
+.turn-preamble {
+  margin-bottom: 12px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 48px 20px;
+  gap: 10px;
+  color: var(--gc-muted);
+  min-height: 60%;
+  width: 100%;
+}
+
+.empty .logo {
+  font-size: 40px;
+  opacity: 0.85;
+  margin-bottom: 4px;
+  letter-spacing: -0.04em;
+}
+
+.empty h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--vscode-foreground);
+}
+
+.empty p {
+  margin: 0;
+  font-size: 13px;
+  max-width: 320px;
+  line-height: 1.5;
+}
+
+/* Messages */
+.msg {
+  margin-bottom: 14px;
+  animation: fadeIn 0.15s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/*
+ * Pin user prompts to the top of the transcript while scrolling that turn.
+ * When the next turn's user message reaches the top, it takes over the pin
+ * (native CSS sticky stacking — same idea as Grok TUI / chat history pins).
+ */
+.msg-user {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+  padding: 6px 0 8px;
+  /* Opaque so content doesn't show through while pinned */
+  background: linear-gradient(
+    to bottom,
+    var(--vscode-editor-background, var(--vscode-sideBar-background)) 70%,
+    color-mix(
+        in srgb,
+        var(--vscode-editor-background, var(--vscode-sideBar-background)) 85%,
+        transparent
+      )
+      100%
+  );
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--gc-border) 80%, transparent);
+}
+
+.msg-user-pin {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.msg-user .bubble {
+  max-width: 92%;
+  background: var(--gc-user-bg);
+  border: 1px solid color-mix(in srgb, var(--vscode-button-background) 35%, transparent);
+  border-radius: 12px 12px 4px 12px;
+  padding: 8px 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.45;
+  /* Slight elevation when pinned */
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+}
+
+.msg-assistant .body {
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.msg-assistant .body p {
+  margin: 0 0 0.65em;
+}
+
+.msg-assistant .body p:last-child {
+  margin-bottom: 0;
+}
+
+/* Collapsible code blocks — ~8 lines collapsed, expandable scroll panel */
+.code-box {
+  position: relative;
+  margin: 0.65em 0;
+  border: 1px solid var(--gc-border);
+  border-radius: 8px;
+  background: var(--vscode-textCodeBlock-background, rgba(127, 127, 127, 0.12));
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.code-box-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--gc-border);
+  background: color-mix(in srgb, var(--gc-card) 70%, transparent);
+  font-size: 11px;
+}
+
+.code-box-lang {
+  font-weight: 600;
+  text-transform: lowercase;
+  color: var(--vscode-foreground);
+  opacity: 0.9;
+}
+
+.code-box-meta {
+  color: var(--gc-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.code-box-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+
+.code-box-btn {
+  border: 1px solid var(--gc-border);
+  background: transparent;
+  color: var(--vscode-foreground);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.code-box-btn:hover {
+  opacity: 1;
+  border-color: var(--gc-accent);
+}
+
+.code-box-pre {
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  font-family: var(--vscode-editor-font-family, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.45;
+  max-height: min(50vh, 480px); /* expanded scrollable panel */
+}
+
+.code-box-pre code {
+  background: none !important;
+  padding: 0 !important;
+  font-size: inherit;
+  border-radius: 0;
+}
+
+/* Collapsed: ~8 lines (8 * 1.45 * 12px ≈ 140px) + fade */
+.code-box.is-collapsed .code-box-pre {
+  max-height: calc(1.45em * 8 + 4px);
+  overflow: hidden;
+}
+
+.code-box-fade {
+  display: block;
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--gc-border);
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--vscode-textCodeBlock-background, rgba(30, 30, 30, 0.95)) 40%
+  );
+  color: var(--vscode-textLink-foreground, var(--gc-accent));
+  font-size: 11px;
+  font-family: inherit;
+  padding: 18px 10px 8px;
+  margin-top: -28px;
+  position: relative;
+  cursor: pointer;
+  text-align: center;
+}
+
+.code-box:not(.is-collapsed) .code-box-fade {
+  display: none;
+}
+
+.msg-assistant .body pre {
+  background: var(--vscode-textCodeBlock-background, rgba(127,127,127,.12));
+  border: 1px solid var(--gc-border);
+  border-radius: var(--gc-radius-sm);
+  padding: 10px 12px;
+  overflow-x: auto;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12px;
+  position: relative;
+  margin: 0.5em 0;
+}
+
+.msg-assistant .body code {
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 0.92em;
+  background: rgba(127,127,127,.12);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+
+.msg-assistant .body pre code {
+  background: none;
+  padding: 0;
+}
+
+.msg-assistant .body ul,
+.msg-assistant .body ol {
+  margin: 0.4em 0;
+  padding-left: 1.3em;
+}
+
+.cursor {
+  display: inline-block;
+  width: 6px;
+  height: 14px;
+  background: var(--gc-accent);
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* Thinking */
+.thinking {
+  border: 1px solid var(--gc-border);
+  border-radius: var(--gc-radius-sm);
+  margin-bottom: 10px;
+  background: color-mix(in srgb, var(--gc-card) 80%, transparent);
+  overflow: hidden;
+}
+
+.thinking summary {
+  cursor: pointer;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--gc-muted);
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.thinking summary::-webkit-details-marker {
+  display: none;
+}
+
+.thinking summary::before {
+  content: "›";
+  display: inline-block;
+  transition: transform 0.12s;
+  opacity: 0.7;
+}
+
+.thinking[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.thinking .think-body {
+  padding: 0 10px 10px;
+  font-size: 12px;
+  color: var(--gc-muted);
+  white-space: pre-wrap;
+  max-height: 240px;
+  overflow-y: auto;
+  line-height: 1.4;
+}
+
+.thinking.streaming summary .label::after {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--gc-accent);
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+/* Tool rows */
+.tool {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--gc-radius-sm);
+  border: 1px solid transparent;
+  font-size: 12px;
+  margin-bottom: 6px;
+  background: color-mix(in srgb, var(--vscode-editor-background) 50%, transparent);
+}
+
+.tool:hover {
+  border-color: var(--gc-border);
+}
+
+.tool .icon {
+  flex-shrink: 0;
+  width: 18px;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.tool .meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.tool .title {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tool .detail {
+  color: var(--gc-muted);
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+
+.tool .status {
+  flex-shrink: 0;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  opacity: 0.7;
+  padding-top: 2px;
+}
+
+.tool.failed {
+  border-color: color-mix(in srgb, var(--gc-danger) 40%, transparent);
+}
+
+.tool.failed .status {
+  color: var(--gc-danger);
+  opacity: 1;
+}
+
+/*
+ * Permission dock — above the prompt, one card at a time (oldest first).
+ * Approving the current card reveals the next pending one.
+ */
+.permission-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 10px;
+  flex-shrink: 0;
+  padding: 2px 0 0;
+  /* Subtle stacked deck under the active card */
+  position: relative;
+}
+
+.permission-dock::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -4px;
+  height: 8px;
+  border-radius: 0 0 8px 8px;
+  background: color-mix(in srgb, var(--gc-warn) 12%, var(--gc-card));
+  border: 1px solid color-mix(in srgb, var(--gc-warn) 25%, var(--gc-border));
+  border-top: none;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.permission-dock:not(:has(.perm + *))::after,
+.permission-dock[data-queue="0"]::after {
+  display: none;
+}
+
+.permission-dock-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--gc-warn, var(--vscode-editorWarning-foreground, #d2940f));
+  opacity: 0.95;
+  padding: 0 2px 2px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Permission card — full chat width (Claude-style expandable, not a nested 75% box) */
+.perm {
+  border: 1px solid color-mix(in srgb, var(--gc-warn) 45%, var(--gc-border));
+  background: color-mix(in srgb, var(--gc-warn) 8%, var(--gc-card));
+  border-radius: var(--gc-radius);
+  padding: 12px;
+  margin: 0 0 12px;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+.permission-dock .perm {
+  margin: 0;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.16);
+}
+
+.perm .perm-title {
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.perm .perm-path {
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 11px;
+  color: var(--gc-muted);
+  margin-bottom: 8px;
+  word-break: break-all;
+}
+
+.perm .perm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+/* Inline expandable unified diff — full width of the Grok panel */
+.inline-diff {
+  margin: 10px 0 4px;
+  border: 1px solid var(--gc-border);
+  border-radius: 8px;
+  background: var(--vscode-editor-background, var(--gc-card));
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.inline-diff > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--vscode-foreground);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+  background: color-mix(in srgb, var(--gc-card) 80%, transparent);
+  border-bottom: 1px solid transparent;
+}
+
+.inline-diff[open] > summary {
+  border-bottom-color: var(--gc-border);
+}
+
+.inline-diff > summary::-webkit-details-marker {
+  display: none;
+}
+
+.inline-diff > summary::before {
+  content: "›";
+  opacity: 0.7;
+  display: inline-block;
+  transition: transform 0.12s;
+}
+
+.inline-diff[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.inline-diff .diff-meta {
+  color: var(--gc-muted);
+  font-weight: 400;
+  font-size: 11px;
+  margin-left: auto;
+}
+
+.inline-diff .diff-scroll {
+  max-height: min(50vh, 420px);
+  overflow: auto;
+  width: 100%;
+}
+
+.inline-diff .diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--vscode-editor-font-family, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.45;
+  table-layout: fixed;
+}
+
+.inline-diff .sbs-headers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--gc-border);
+  background: color-mix(in srgb, var(--gc-card) 90%, transparent);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.inline-diff .sbs-h {
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gc-muted);
+  font-family: var(--vscode-font-family);
+}
+
+.inline-diff .sbs-h.sbs-left {
+  border-right: 1px solid var(--gc-border);
+}
+
+.inline-diff .sbs-table td {
+  padding: 0 8px;
+  vertical-align: top;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.inline-diff .sbs-gutter {
+  width: 2.4em;
+  text-align: right;
+  color: var(--gc-muted);
+  user-select: none;
+  opacity: 0.7;
+  font-size: 11px;
+  padding-right: 6px !important;
+}
+
+.inline-diff .sbs-code {
+  width: calc(50% - 2.4em);
+}
+
+.inline-diff .sbs-left {
+  border-right: 1px solid var(--gc-border);
+}
+
+.inline-diff td.sbs-del {
+  background: color-mix(in srgb, #f14c4c 16%, transparent);
+}
+
+.inline-diff td.sbs-add {
+  background: color-mix(in srgb, #3fb950 16%, transparent);
+}
+
+.inline-diff td.sbs-empty {
+  background: color-mix(in srgb, var(--gc-muted) 6%, transparent);
+}
+
+.btn {
+  border: none;
+  border-radius: var(--gc-radius-sm);
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.btn-primary {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.btn-primary:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.btn-secondary {
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+}
+
+.btn-secondary:hover {
+  filter: brightness(1.08);
+}
+
+.btn-danger {
+  background: transparent;
+  color: var(--gc-danger);
+  border: 1px solid color-mix(in srgb, var(--gc-danger) 40%, transparent);
+}
+
+.btn-link {
+  background: transparent;
+  color: var(--vscode-textLink-foreground);
+  padding: 5px 8px;
+}
+
+.perm.resolved {
+  opacity: 0.65;
+}
+
+/* Plan card */
+.plan {
+  border: 1px solid var(--gc-border);
+  border-radius: var(--gc-radius);
+  padding: 12px;
+  margin-bottom: 12px;
+  background: var(--gc-card);
+}
+
+.plan h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.plan ol {
+  margin: 0 0 10px;
+  padding-left: 1.2em;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.plan li {
+  margin-bottom: 4px;
+}
+
+/* System / error */
+.sys {
+  font-size: 12px;
+  color: var(--gc-muted);
+  padding: 4px 2px 10px;
+  font-style: italic;
+}
+
+.err {
+  border: 1px solid color-mix(in srgb, var(--gc-danger) 40%, transparent);
+  background: color-mix(in srgb, var(--gc-danger) 8%, transparent);
+  border-radius: var(--gc-radius-sm);
+  padding: 10px 12px;
+  font-size: 12.5px;
+  margin-bottom: 12px;
+  white-space: pre-wrap;
+}
+
+/* Composer */
+.composer-wrap {
+  flex-shrink: 0;
+  padding: 8px 10px 10px;
+  background: transparent;
+  border: none;
+  border-top: none;
+}
+
+/* Sidebar layout only: subtle separator above composer */
+.composer-wrap:not(.composer-float) {
+  border-top: 1px solid var(--gc-border);
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+  min-height: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vscode-badge-background) 70%, transparent);
+  color: var(--vscode-badge-foreground, var(--vscode-foreground));
+  max-width: 100%;
+}
+
+.chip button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 0 0 2px;
+  opacity: 0.7;
+  font-size: 12px;
+}
+
+/*
+ * Composer = main column (text + footer with Plan/model) | side rail (mic above send).
+ * Send sits on the same row as Plan/model; mic is above it, centered on the text area.
+ */
+.composer {
+  box-sizing: border-box;
+  border: 1px solid var(--gc-border);
+  border-radius: 12px;
+  background: var(--gc-composer-bg);
+  transition: border-color 0.12s ease;
+  overflow: hidden; /* clip content to the border — popup lives outside this box */
+  position: relative;
+  outline: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.msg-assistant .body,
+.think-body,
+.tool {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 48px;
+}
+
+.composer:focus-within {
+  border-color: var(--gc-accent);
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.composer-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.composer textarea {
+  width: 100%;
+  border: none;
+  resize: none;
+  background: transparent;
+  color: var(--vscode-input-foreground);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 10px 8px 6px 12px;
+  min-height: 44px;
+  max-height: 180px;
+  outline: none;
+}
+
+.composer textarea::placeholder {
+  color: var(--vscode-input-placeholderForeground, var(--gc-muted));
+}
+
+.composer-side {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 40px;
+  padding: 0 8px 0 0;
+}
+
+/* Grows with the text area; mic centered vertically in that band */
+.composer-side-top {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+
+/* Same vertical band as Plan / model footer row */
+.composer-side-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding-bottom: 8px;
+}
+
+.composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 8px 10px;
+  flex-wrap: nowrap;
+  min-height: 36px;
+}
+
+.footer-left,
+.footer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.footer-right {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.footer-left {
+  gap: 4px;
+}
+
+/*
+ * All footer controls: identical box, grid-centered content.
+ * Glyphs live in .glyph so we can nudge font metrics without shifting the box.
+ */
+.tool-btn,
+.pill,
+.send-btn,
+.stop-btn,
+.mic-btn {
+  box-sizing: border-box;
+  height: 26px;
+  min-height: 26px;
+  max-height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  line-height: 1;
+  font-family: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  box-shadow: none;
+  outline: none;
+}
+
+.mic-btn {
+  width: 26px;
+  min-width: 26px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--vscode-foreground);
+  opacity: 0.9;
+  font-size: 13px;
+  border-color: var(--gc-border);
+}
+
+.mic-btn .mic-glyph {
+  display: grid;
+  place-items: center;
+  transform: none;
+  line-height: 0;
+}
+
+.mic-btn .mic-glyph svg {
+  display: block;
+}
+
+.composer-side .send-btn,
+.composer-side .stop-btn,
+.composer-side .mic-btn {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  max-height: 28px;
+}
+
+.mic-btn:hover {
+  opacity: 1;
+  background: var(--vscode-toolbar-hoverBackground, rgba(127, 127, 127, 0.15));
+}
+
+.mic-btn.listening {
+  opacity: 1;
+  color: var(--vscode-inputValidation-errorForeground, #f48771);
+  border-color: color-mix(in srgb, var(--vscode-inputValidation-errorBorder, #f48771) 60%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--vscode-inputValidation-errorBackground, #5a1d1d) 55%,
+    transparent
+  );
+  animation: mic-pulse 1.4s ease-in-out infinite;
+}
+
+.mic-btn:disabled,
+.mic-btn.disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  animation: none;
+}
+
+@keyframes mic-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--vscode-inputValidation-errorBorder, #f48771) 35%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--vscode-inputValidation-errorBorder, #f48771) 0%, transparent);
+  }
+}
+
+.composer.voice-active {
+  border-color: color-mix(
+    in srgb,
+    var(--vscode-inputValidation-errorBorder, #f48771) 45%,
+    var(--gc-border)
+  );
+}
+
+.voice-status {
+  font-size: 11px;
+  color: var(--gc-muted, var(--vscode-descriptionForeground));
+  padding: 0 4px 8px;
+  line-height: 1.35;
+}
+
+.voice-status.live {
+  color: var(--vscode-inputValidation-errorForeground, #f48771);
+}
+
+.voice-status.processing {
+  color: var(--vscode-descriptionForeground, var(--gc-muted));
+}
+
+.composer.voice-processing {
+  border-color: color-mix(
+    in srgb,
+    var(--vscode-focusBorder, #0078d4) 35%,
+    var(--gc-border)
+  );
+}
+
+.mic-btn.processing {
+  opacity: 1;
+  color: var(--vscode-descriptionForeground);
+  border-color: var(--gc-border);
+  animation: none;
+  background: color-mix(in srgb, var(--vscode-button-secondaryBackground, #3a3a3a) 80%, transparent);
+}
+
+.mic-btn.needs-setup {
+  opacity: 0.55;
+}
+
+.mic-btn.needs-setup:hover {
+  opacity: 0.9;
+  border-color: var(--gc-accent);
+}
+
+.voice-status.denied {
+  color: var(--vscode-inputValidation-errorForeground, #f48771);
+  padding: 6px 8px 8px;
+  margin: 0 0 4px;
+  border-radius: 8px;
+  background: color-mix(
+    in srgb,
+    var(--vscode-inputValidation-errorBackground, #5a1d1d) 45%,
+    transparent
+  );
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--vscode-inputValidation-errorBorder, #f48771) 40%,
+      transparent
+    );
+}
+
+.voice-status-text {
+  margin-bottom: 2px;
+}
+
+.voice-help-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.voice-help-btn {
+  appearance: none;
+  border: 1px solid var(--gc-border);
+  background: var(--vscode-button-secondaryBackground, transparent);
+  color: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  line-height: 1.3;
+}
+
+.voice-help-btn:hover {
+  background: var(--vscode-button-secondaryHoverBackground, rgba(127, 127, 127, 0.15));
+  border-color: var(--gc-accent);
+}
+
+.voice-help-btn.secondary {
+  opacity: 0.85;
+}
+
+/* ── In-chat settings panel ─────────────────────────────────────── */
+.settings-btn.active {
+  opacity: 1;
+  border-color: var(--gc-accent);
+  background: color-mix(in srgb, var(--gc-accent) 14%, transparent);
+}
+
+.settings-panel {
+  margin: 0 0 8px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--gc-border);
+  border-radius: 12px;
+  background: var(--gc-composer-bg, var(--vscode-editor-background));
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+  max-height: min(52vh, 420px);
+  overflow: auto;
+}
+
+.settings-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+
+.settings-panel-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vscode-foreground);
+}
+
+.settings-close {
+  font-size: 16px;
+  opacity: 0.7;
+}
+
+.settings-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gc-muted, var(--vscode-descriptionForeground));
+  margin: 0 0 6px;
+}
+
+.settings-help {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--gc-muted, var(--vscode-descriptionForeground));
+  margin: 0 0 12px;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--vscode-foreground);
+}
+
+.settings-field > span {
+  opacity: 0.9;
+}
+
+.settings-field input[type="text"],
+.settings-field input[type="password"],
+.settings-field select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--gc-border);
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.settings-field input:focus,
+.settings-field select:focus {
+  outline: 1px solid var(--gc-accent);
+  border-color: var(--gc-accent);
+}
+
+.settings-field.settings-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-field.settings-check input {
+  width: auto;
+  margin: 0;
+}
+
+.settings-hint {
+  font-style: normal;
+  font-weight: 400;
+  opacity: 0.7;
+  font-size: 11px;
+}
+
+.settings-note {
+  font-size: 11px;
+  margin: 4px 0 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--gc-accent) 12%, transparent);
+  color: var(--vscode-foreground);
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.settings-actions .btn {
+  appearance: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.settings-actions .btn-primary {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  border-color: transparent;
+}
+
+.settings-actions .btn-primary:hover {
+  background: var(--vscode-button-hoverBackground, var(--vscode-button-background));
+}
+
+.settings-actions .btn-secondary {
+  background: transparent;
+  color: var(--vscode-foreground);
+  border-color: var(--gc-border);
+}
+
+.settings-actions .btn-secondary:hover {
+  background: var(--vscode-toolbar-hoverBackground, rgba(127, 127, 127, 0.12));
+}
+
+.glyph {
+  display: block;
+  line-height: 1;
+  /* Text/icons sit slightly low — nudge UP for optical center */
+  transform: translateY(-1px);
+}
+
+.tool-btn {
+  width: 26px;
+  min-width: 26px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--vscode-foreground);
+  opacity: 0.85;
+  font-size: 15px;
+}
+
+.tool-btn .glyph {
+  transform: translateY(-1px);
+}
+
+.tool-btn:hover {
+  opacity: 1;
+  background: var(--vscode-toolbar-hoverBackground, rgba(127, 127, 127, 0.15));
+}
+
+/* Slash: rounded square (soft square, not pill/circle) */
+.tool-btn.slash-btn {
+  border-color: var(--gc-border);
+  border-radius: 6px;
+  opacity: 0.95;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tool-btn.slash-btn .glyph {
+  /* "/" sits lower than other glyphs — extra nudge up */
+  transform: translateY(-2px);
+}
+
+.tool-btn.slash-btn:hover {
+  border-color: var(--gc-accent);
+  opacity: 1;
+  background: color-mix(in srgb, var(--gc-accent) 12%, transparent);
+}
+
+.pill {
+  padding: 0 10px;
+  border-color: var(--gc-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vscode-foreground);
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+}
+
+.pill .glyph {
+  transform: translateY(-1px);
+}
+
+/* Permission mode: fixed width so Manual/Plan/Auto/Bypass don't shift the footer */
+.pill.mode-chip {
+  width: 64px;
+  min-width: 64px;
+  max-width: 64px;
+  padding: 0 4px;
+}
+
+.pill:hover {
+  border-color: var(--gc-accent);
+}
+
+/* Mode colors: border + text only. Never change padding/height/background fill. */
+.pill.mode-manual {
+  border-color: var(--gc-border);
+  color: var(--vscode-foreground);
+}
+
+.pill.mode-plan {
+  border-color: #c9a227;
+  color: #e3b341;
+}
+
+.pill.mode-autoEdit {
+  border-color: #3fb950;
+  color: #3fb950;
+}
+
+.pill.mode-bypass {
+  border-color: #f14c4c;
+  color: #f14c4c;
+}
+
+/* Back-compat class names used in markup */
+.mode-chip,
+.meta-chip {
+  /* inherits via .pill */
+}
+
+.usage {
+  font-size: 10px;
+  color: var(--gc-muted);
+  font-variant-numeric: tabular-nums;
+  height: 26px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Claude-style / actions menu — sibling above the ringed card, not inside it */
+.composer-stack {
+  position: relative;
+}
+
+.slash-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  max-height: min(340px, 50vh);
+  overflow-y: auto;
+  background: var(--vscode-editorWidget-background, var(--gc-card));
+  border: 1px solid var(--gc-border);
+  border-radius: 10px;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+  z-index: 40;
+  padding: 6px 0 8px;
+}
+
+.slash-filter {
+  padding: 6px 12px 8px;
+  font-size: 11px;
+  color: var(--gc-muted);
+  border-bottom: 1px solid var(--gc-border);
+  margin-bottom: 4px;
+}
+
+.slash-section {
+  padding: 6px 12px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gc-muted);
+  opacity: 0.9;
+}
+
+.slash-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.slash-item:hover,
+.slash-item.active {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.slash-item .slash-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.slash-item .slash-desc {
+  font-size: 11px;
+  color: var(--gc-muted);
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slash-item .slash-toggle {
+  font-size: 11px;
+  color: var(--gc-muted);
+  flex-shrink: 0;
+}
+
+.slash-item .slash-toggle.on {
+  color: var(--gc-success);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.send-btn,
+.stop-btn {
+  width: 26px;
+  min-width: 26px;
+  border-radius: 50%;
+  border: none;
+  font-size: 13px;
+}
+
+.send-btn .glyph,
+.stop-btn .glyph {
+  transform: translateY(-1px);
+}
+
+.send-btn {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.send-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.send-btn:not(:disabled):hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.stop-btn {
+  background: var(--vscode-inputValidation-errorBackground, #5a1d1d);
+  color: var(--vscode-errorForeground, #fff);
+}
+
+/* Suggest popover */
+.suggest {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 100%;
+  margin-bottom: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+  background: var(--vscode-editorWidget-background, var(--gc-card));
+  border: 1px solid var(--gc-border);
+  border-radius: var(--gc-radius-sm);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  z-index: 20;
+}
+
+.composer-wrap {
+  position: relative;
+}
+
+.suggest-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  cursor: pointer;
+}
+
+.suggest-item:hover,
+.suggest-item.active {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.suggest-item .desc {
+  display: block;
+  font-family: var(--vscode-font-family);
+  font-size: 11px;
+  color: var(--gc-muted);
+  margin-top: 1px;
+}
+
+/* Banner */
+.banner {
+  padding: 10px 12px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--gc-border);
+  background: color-mix(in srgb, var(--gc-warn) 10%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.banner.error {
+  background: color-mix(in srgb, var(--gc-danger) 12%, transparent);
+}
+
+.banner .actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* Menu */
+.menu {
+  position: absolute;
+  right: 10px;
+  top: 40px;
+  min-width: 180px;
+  background: var(--vscode-menu-background, var(--gc-card));
+  border: 1px solid var(--gc-border);
+  border-radius: var(--gc-radius-sm);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  z-index: 30;
+  padding: 4px;
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--vscode-menu-foreground, var(--vscode-foreground));
+  padding: 7px 10px;
+  font-size: 12.5px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.menu button:hover {
+  background: var(--vscode-menu-selectionBackground, var(--vscode-list-hoverBackground));
+}
+
+.header {
+  position: relative;
+}

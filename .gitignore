@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.vsix
+.DS_Store
+*.log
+.vscode-test/
+coverage/
+
+# Older VSIX builds (package-vsix.ps1 keeps only the latest in repo root)
+vsix-archive/
